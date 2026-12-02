@@ -3,14 +3,18 @@ import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
+import productRoutes from "./routes/productRoutes.js";
 dotenv.config();
 const app = express();
 // Middleware
 app.use(cors({
     origin: process.env.CLIENT_URL
 }));
+
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use("/api/auth", authRoutes);
+app.use("/api/products", productRoutes);
 // Health check route
 app.get("/api/health", (req, res) => {
     res.status(200).json({
