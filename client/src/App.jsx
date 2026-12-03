@@ -14,8 +14,28 @@ import {
   removeFromWishlist,
   updateCartItem,
 removeFromCart,
+createCheckoutOrder,
+verifyPayment,
 } from "./services/api";
 import "./App.css";
+
+
+const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+        if (window.Razorpay) {
+            resolve(true);
+            return;
+        }
+
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+
+        script.onload = () => resolve(true);
+        script.onerror = () => resolve(false);
+
+        document.body.appendChild(script);
+    });
+};
 
 const initialFilters = {
   keyword: "",
@@ -34,6 +54,7 @@ function App() {
   const [cart, setCart] = useState([]);
   const [wishlist, setWishlist] = useState([]);
   const [actionMessage, setActionMessage] = useState("");
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
 
   const loadShoppingData = useCallback(async () => {
     try {
@@ -217,6 +238,81 @@ const handleRemoveFromCart = async (productId) => {
     }
 };
 
+
+const handleCheckout = async () => {
+    if (!user || cart.length === 0) {
+        setActionMessage("Please log in and add products to your cart.");
+        return;
+    }
+
+    try {
+        setCheckoutLoading(true);
+        setActionMessage("");
+
+        const scriptLoaded = await loadRazorpayScript();
+
+        if (!scriptLoaded) {
+            throw new Error("Unable to load Razorpay Checkout");
+        }
+
+        // Backend calculates the actual cart amount.
+        const checkout = await createCheckoutOrder();
+
+        const options = {
+            key: checkout.keyId,
+            amount: checkout.amount,
+            currency: checkout.currency,
+            name: "ShopSphere",
+            description: "E-commerce purchase",
+            order_id: checkout.razorpayOrderId,
+
+            handler: async (response) => {
+                try {
+                    const result = await verifyPayment({
+                        razorpay_order_id: response.razorpay_order_id,
+                        razorpay_payment_id: response.razorpay_payment_id,
+                        razorpay_signature: response.razorpay_signature
+                    });
+
+                    setCart([]);
+                    setActionMessage(
+                        result.message || "Payment successful!"
+                    );
+                } catch (error) {
+                    setActionMessage(
+                        error.message || "Payment verification failed"
+                    );
+                }
+            },
+
+            modal: {
+                ondismiss: () => {
+                    setActionMessage("Checkout was cancelled.");
+                }
+            },
+
+            theme: {
+                color: "#2563eb"
+            }
+        };
+
+        const razorpay = new window.Razorpay(options);
+
+        razorpay.on("payment.failed", (response) => {
+            setActionMessage(
+                response.error?.description || "Payment failed"
+            );
+        });
+
+        razorpay.open();
+    } catch (error) {
+        setActionMessage(error.message || "Unable to start checkout");
+    } finally {
+        setCheckoutLoading(false);
+    }
+};
+
+
 const handleLogout = () => {
     logoutUser();
     setUser(null);
@@ -321,6 +417,26 @@ const handleLogout = () => {
                 ))}
             </div>
         )}
+
+
+<div className="cart-checkout">
+    <h3>
+        Total: ₹
+        {cart.reduce(
+            (total, item) =>
+                total + Number(item.product.price) * item.quantity,
+            0
+        ).toLocaleString("en-IN")}
+    </h3>
+
+    <button
+        onClick={handleCheckout}
+        disabled={cart.length === 0 || checkoutLoading}
+    >
+        {checkoutLoading ? "Processing..." : "Proceed to Checkout"}
+    </button>
+</div>
+
     </section>
 )}
 
