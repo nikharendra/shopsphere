@@ -1,4 +1,4 @@
-# ShopSphere – Role-Based E-Commerce Platform
+﻿# ShopSphere – Role-Based E-Commerce Platform
 
 ShopSphere is a full-stack, role-based e-commerce platform developed as part of a Full Stack Developer Internship assessment.
 
@@ -207,7 +207,7 @@ The local Test Mode payment flow was verified successfully.
 - [x] Git branches, commits, and pull requests.
 - [x] Frontend and backend deployment.
 - [ ] Resolve deployed Razorpay checkout limitation.
-- [ ] Final submission screenshots and documentation.
+- [x] Final submission screenshots and documentation.
 
 ## Assessment Deliverables
 
@@ -216,3 +216,6 @@ The local Test Mode payment flow was verified successfully.
 - Project documentation.
 - Implementation and testing details.
 - Screenshots of completed application features.
+## Assessment Test Accounts
+Dedicated Admin, Sales Person, and User assessment accounts have not been created.
+Therefore, test login credentials are currently unavailable.
