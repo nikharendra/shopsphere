@@ -77,6 +77,15 @@ export const createCheckoutOrder = async (req, res) => {
 
         const amountInPaise = Math.round(totalAmount * 100);
 
+        console.log("RAZORPAY CONFIG CHECK:", {
+    keyIdPrefix: process.env.RAZORPAY_KEY_ID?.slice(0, 8),
+    keyIdLength: process.env.RAZORPAY_KEY_ID?.length,
+    secretLength: process.env.RAZORPAY_KEY_SECRET?.length,
+    secretHasWhitespace:
+        process.env.RAZORPAY_KEY_SECRET !==
+        process.env.RAZORPAY_KEY_SECRET?.trim(),
+    nodeEnv: process.env.NODE_ENV
+});
         const razorpay = getRazorpay();
 
         const razorpayOrder = await razorpay.orders.create({
