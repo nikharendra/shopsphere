@@ -75,6 +75,16 @@ shopsphere/
 ├── .gitignore
 └── README.md
 ```
+## Screenshots
+
+### Product Listing
+![Product Listing](docs/screenshots/01-product-listing.png)
+
+### Cart and Wishlist
+![Cart and Wishlist](docs/screenshots/02-cart-wishlist.png)
+
+### Admin Dashboard
+![Admin Dashboard](docs/screenshots/03-admin-dashboard.png)
 
 ## Local Installation and Setup
 
