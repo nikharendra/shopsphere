@@ -16,6 +16,8 @@ import {
 removeFromCart,
 createCheckoutOrder,
 verifyPayment,
+getOrders,
+getDashboardStats,
 } from "./services/api";
 import "./App.css";
 
@@ -55,6 +57,29 @@ function App() {
   const [wishlist, setWishlist] = useState([]);
   const [actionMessage, setActionMessage] = useState("");
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [orders, setOrders] = useState([]);
+const [dashboardStats, setDashboardStats] = useState(null);
+const [ordersLoading, setOrdersLoading] = useState(false);
+
+
+const loadOrdersDashboard = useCallback(async () => {
+    try {
+        setOrdersLoading(true);
+
+        const [ordersData, statsData] = await Promise.all([
+            getOrders(),
+            getDashboardStats()
+        ]);
+
+        setOrders(ordersData.orders || []);
+        setDashboardStats(statsData.stats || null);
+    } catch (err) {
+        setActionMessage(err.message || "Unable to load order history");
+    } finally {
+        setOrdersLoading(false);
+    }
+}, []);
+
 
   const loadShoppingData = useCallback(async () => {
     try {
@@ -137,7 +162,10 @@ function App() {
 
         if (!cancelled) {
     setUser(data.user);
-    await loadShoppingData();
+await Promise.all([
+    loadShoppingData(),
+    loadOrdersDashboard()
+]);
 }
       } catch {
         logoutUser();
@@ -153,7 +181,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [loadShoppingData]);
+  }, [loadShoppingData, loadOrdersDashboard]);
 
   const handleUpdateQuantity = async (productId, quantity) => {
     try {
@@ -175,7 +203,7 @@ const handleRemoveFromCart = async (productId) => {
     }
 };
 
-  
+
 
   // Load products
   // Load initial products
@@ -232,7 +260,10 @@ const handleRemoveFromCart = async (productId) => {
     setActionMessage("");
 
     try {
-        await loadShoppingData();
+        await Promise.all([
+    loadShoppingData(),
+    loadOrdersDashboard()
+]);
     } catch (err) {
         setActionMessage(err.message || "Unable to load shopping data");
     }
@@ -275,9 +306,10 @@ const handleCheckout = async () => {
                     });
 
                     setCart([]);
-                    setActionMessage(
-                        result.message || "Payment successful!"
-                    );
+await loadOrdersDashboard();
+setActionMessage(
+    result.message || "Payment successful!"
+);
                 } catch (error) {
                     setActionMessage(
                         error.message || "Payment verification failed"
@@ -319,6 +351,8 @@ const handleLogout = () => {
     setCart([]);
     setWishlist([]);
     setActionMessage("");
+    setOrders([]);
+setDashboardStats(null);
 };
   if (authLoading) {
     return <p className="status-message">Checking your session...</p>;
@@ -356,6 +390,97 @@ const handleLogout = () => {
           <h2>Discover products you'll love.</h2>
           <p>Browse our collection and find what you need.</p>
         </section>
+
+
+{user && (
+    <>
+        <section className="dashboard-section">
+            <h2>{user.role} Dashboard</h2>
+
+            {dashboardStats && (
+                <div className="dashboard-cards">
+                    <article className="dashboard-card">
+                        <h3>Total Orders</h3>
+                        <p>{dashboardStats.totalOrders}</p>
+                    </article>
+
+                    <article className="dashboard-card">
+                        <h3>Paid Orders</h3>
+                        <p>{dashboardStats.paidOrders}</p>
+                    </article>
+
+                    <article className="dashboard-card">
+                        <h3>Revenue</h3>
+                        <p>
+                            ₹{Number(dashboardStats.totalRevenue).toLocaleString("en-IN")}
+                        </p>
+                    </article>
+                </div>
+            )}
+        </section>
+
+        <section className="orders-section">
+            <h2>
+                {user.role === "User" ? "My Orders" : "Orders"}
+            </h2>
+
+            {ordersLoading && <p>Loading orders...</p>}
+
+            {!ordersLoading && orders.length === 0 && (
+                <p>No orders found yet.</p>
+            )}
+
+            {!ordersLoading && orders.map((order) => {
+                const visibleItems = user.role === "Sales Person"
+                    ? order.items.filter(
+                        item => String(item.seller) === String(user._id)
+                    )
+                    : order.items;
+
+                return (
+                    <article className="order-card" key={order._id}>
+                        <div className="order-header">
+                            <strong>
+                                Order #{order._id.slice(-8)}
+                            </strong>
+                            <span>
+                                {new Date(order.createdAt).toLocaleDateString("en-IN")}
+                            </span>
+                        </div>
+
+                        {user.role === "Admin" && (
+                            <p>
+                                Customer: {order.user?.name} ({order.user?.email})
+                            </p>
+                        )}
+
+                        <div className="order-products">
+                            {visibleItems.map((item, index) => (
+                                <p key={`${order._id}-${index}`}>
+                                    {item.productName} × {item.quantity}
+                                    {" — "}₹{item.price}
+                                </p>
+                            ))}
+                        </div>
+
+                        <p>
+                            Total: <strong>₹{order.totalAmount.toLocaleString("en-IN")}</strong>
+                        </p>
+
+                        <p>
+                            Payment: <strong>{order.paymentStatus}</strong>
+                        </p>
+
+                        <p>
+                            Order Status: <strong>{order.orderStatus}</strong>
+                        </p>
+                    </article>
+                );
+            })}
+        </section>
+    </>
+)}
+
 
         {user && (
     <section className="cart-section">
