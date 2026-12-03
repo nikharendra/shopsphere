@@ -112,4 +112,18 @@ export const removeFromWishlist = (productId) =>
         method: "DELETE"
     });
 
+
+
+// Razorpay checkout
+export const createCheckoutOrder = () =>
+    apiRequest("/orders/create-checkout", {
+        method: "POST"
+    });
+
+export const verifyPayment = (paymentDetails) =>
+    apiRequest("/orders/verify-payment", {
+        method: "POST",
+        body: JSON.stringify(paymentDetails)
+    });
+
 export default apiRequest;
