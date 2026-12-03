@@ -1,5 +1,11 @@
 
-function ProductCard({ product }) {
+function ProductCard({
+    product,
+    isAuthenticated,
+    isWishlisted,
+    onAddToCart,
+    onToggleWishlist
+}) {
     return (
         <article className="product-card">
             <div className="product-image">
@@ -28,13 +34,39 @@ function ProductCard({ product }) {
                 </p>
 
                 <div className="product-bottom">
-                    <strong>₹{Number(product.price).toLocaleString("en-IN")}</strong>
+                    <strong>
+                        ₹{Number(product.price).toLocaleString("en-IN")}
+                    </strong>
+
                     <span className="stock">
                         {product.stock > 0
                             ? `${product.stock} in stock`
                             : "Out of stock"}
                     </span>
                 </div>
+
+                <div className="product-actions">
+                    <button
+                        className="add-cart-button"
+                        onClick={() => onAddToCart(product._id)}
+                        disabled={product.stock <= 0}
+                    >
+                        Add to Cart
+                    </button>
+
+                    <button
+                        className={`wishlist-button ${isWishlisted ? "wishlisted" : ""}`}
+                        onClick={() => onToggleWishlist(product._id)}
+                    >
+                        {isWishlisted ? "♥ Remove Wishlist" : "♡ Wishlist"}
+                    </button>
+                </div>
+
+                {!isAuthenticated && (
+                    <p className="login-hint">
+                        Log in to use Cart and Wishlist.
+                    </p>
+                )}
             </div>
         </article>
     );
