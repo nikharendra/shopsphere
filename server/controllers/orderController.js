@@ -242,3 +242,109 @@ export const verifyPayment = async (req, res) => {
         }
     }
 };
+
+
+
+// Get orders according to the logged-in user's role
+export const getOrders = async (req, res) => {
+    try {
+        let filter = {};
+
+        if (req.user.role === "User") {
+            filter.user = req.user._id;
+        } else if (req.user.role === "Sales Person") {
+            filter["items.seller"] = req.user._id;
+        }
+        // Admin can see all orders.
+
+        const orders = await Order.find(filter)
+            .populate("user", "name email")
+            .sort({ createdAt: -1 });
+
+        res.status(200).json({
+            success: true,
+            count: orders.length,
+            orders
+        });
+    } catch (error) {
+        console.error("Get orders error:", error);
+        res.status(500).json({
+            success: false,
+            message: "Unable to fetch orders"
+        });
+    }
+};
+
+// Get one order with role-based access
+export const getOrderById = async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id)
+            .populate("user", "name email");
+
+        if (!order) {
+            return res.status(404).json({
+                success: false,
+                message: "Order not found"
+            });
+        }
+
+        const isAdmin = req.user.role === "Admin";
+        const isOwner = order.user._id.toString() === req.user._id.toString();
+        const isSeller = order.items.some(
+            item => item.seller.toString() === req.user._id.toString()
+        );
+
+        if (!isAdmin && !isOwner && !isSeller) {
+            return res.status(403).json({
+                success: false,
+                message: "You cannot access this order"
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            order
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Unable to fetch order"
+        });
+    }
+};
+
+// Basic role-based dashboard statistics
+export const getDashboardStats = async (req, res) => {
+    try {
+        let filter = {};
+
+        if (req.user.role === "User") {
+            filter.user = req.user._id;
+        } else if (req.user.role === "Sales Person") {
+            filter["items.seller"] = req.user._id;
+        }
+
+        const orders = await Order.find(filter);
+
+        const stats = {
+            totalOrders: orders.length,
+            paidOrders: orders.filter(o => o.paymentStatus === "Paid").length,
+            pendingOrders: orders.filter(o => o.paymentStatus === "Pending").length,
+            totalRevenue: orders
+                .filter(o => o.paymentStatus === "Paid")
+                .reduce((sum, o) => sum + o.totalAmount, 0)
+        };
+
+        res.status(200).json({
+            success: true,
+            role: req.user.role,
+            stats
+        });
+    } catch (error) {
+        console.error("Dashboard stats error:", error);
+        res.status(500).json({
+            success: false,
+            message: "Unable to fetch dashboard statistics"
+        });
+    }
+};

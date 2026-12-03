@@ -126,4 +126,11 @@ export const verifyPayment = (paymentDetails) =>
         body: JSON.stringify(paymentDetails)
     });
 
+
+// Orders and dashboard
+export const getOrders = () => apiRequest("/orders");
+
+export const getDashboardStats = () =>
+    apiRequest("/orders/dashboard-stats");
+
 export default apiRequest;
